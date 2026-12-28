@@ -19,8 +19,7 @@ One adapter is supported: the first one found on the PCI bus.
 
 ## Installation
 
-1. Copy `bin/R8169.OS2` to `\IBMCOM\MACS\` and `install/R8169.NIF` to
-   `\IBMCOM\MACS\`.
+1. Copy `bin/R8169.OS2` and `bin/R8169.NIF` to `\IBMCOM\MACS\`.
 2. Create `\IBMCOM\MACS\R8169\` and copy the files from `bin/firmware/` into it.
 3. Add the adapter with MPTS (Network Adapters and Protocol Services), or edit
    `CONFIG.SYS` and `\IBMCOM\PROTOCOL.INI` by hand; see
@@ -84,7 +83,7 @@ about timing, DMA, interrupts or PHY behaviour.
 | `src/os2/`                 | OS/2 layer: init, NDIS, PCI/IRQ, memory, status |
 | `tools/gen_hw.py`          | regenerates `src/rtl/r8169_hw.inc`              |
 | `tests/`                   | host test                                       |
-| `bin/`                     | built driver and firmware                       |
+| `bin/`                     | built driver, NIF file and firmware             |
 
 See [BUILD.md](BUILD.md) to build and [PROVENANCE.md](PROVENANCE.md) for where
 each file comes from. License: GPL-2.0-only ([COPYING](COPYING)); the firmware
