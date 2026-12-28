@@ -1,0 +1,14 @@
+; Example \IBMCOM\PROTOCOL.INI stanza for R8169.OS2 (Realtek PCI/PCIe Ethernet).
+; Usually created by MPTS / Network Adapters and Protocol Services from R8169.NIF.
+
+[R8169_NIF]
+   DriverName = R8169$
+; Optional overrides:
+;   NETADDRESS = "02E04C816901"   ; MAC address (12 hex digits)
+;   SPEED = 1000                  ; highest advertised speed: 10, 100, 1000, 2500, 5000, 10000
+;   MSI = 0                       ; do not use MSI
+;   IRQ = 11                      ; force a legacy interrupt line (implies MSI = 0)
+;   RM = 0                        ; skip Resource Manager registration
+
+; Bind TCP/IP to R8169_NIF (under [TCPIP_NIF]):
+;   Bindings = R8169_NIF

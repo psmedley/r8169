@@ -1,0 +1,5 @@
+# build outputs
+src/obj/
+src/R8169.OS2
+*.map
+*.err
