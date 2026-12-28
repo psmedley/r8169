@@ -8,7 +8,7 @@ Needs Open Watcom 2.0. No OS/2 toolkit or DDK is required.
 WATCOM=/path/to/open-watcom make -C src
 ```
 
-The result is `src/R8169.OS2`, also copied to `bin/`.
+The result is `src/R8169.OS2`.
 
 ## OS/2 / ArcaOS
 

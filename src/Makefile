@@ -6,8 +6,6 @@ export INCLUDE :=
 all:
 	mkdir -p obj
 	wmake -h -f r8169.mak
-	mkdir -p ../bin
-	cp R8169.OS2 ../bin/R8169.OS2
 
 clean:
-	rm -rf obj R8169.OS2 R8169.map *.err ../bin/R8169.OS2
+	rm -rf obj R8169.OS2 R8169.map *.err

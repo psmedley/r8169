@@ -1,10 +1,11 @@
 # R8169.OS2 - Realtek PCI/PCIe Ethernet for OS/2 and ArcaOS
 
-This branch, `mac32`, builds two drivers from the same chip code:
+This branch, `mac32`, holds the source of two drivers that share the chip code.
+Only the 32-bit one is in `bin/`:
 
 | Driver | Interface | For |
 |--------|-----------|-----|
-| `bin/R8169.OS2` | NDIS 2.0.1 | IBM's and Arca Noae's TCP/IP stacks |
+| `R8169.OS2`, built from `src/` | NDIS 2.0.1 | IBM's and Arca Noae's TCP/IP stacks |
 | `bin/R8169M32.OS2` | MAC32 (32-bit) | the OS2TCPIP stack only; see [below](#the-32-bit-driver-r8169m32os2) |
 
 A port of the Linux `r8169` driver (from Linux 7.4) to OS/2, as an NDIS 2.0.1 MAC
@@ -26,7 +27,10 @@ One adapter is supported: the first one found on the PCI bus.
 
 ## Installation
 
-1. Copy `bin/R8169.OS2` and `bin/R8169.NIF` to `\IBMCOM\MACS\`.
+These steps are for the NDIS 2 driver. Build it first (see [BUILD.md](BUILD.md)),
+or take the binary and NIF file from the `main` branch.
+
+1. Copy `R8169.OS2` and `R8169.NIF` to `\IBMCOM\MACS\`.
 2. Create `\IBMCOM\MACS\R8169\` and copy the files from `bin/firmware/` into it.
 3. Add the adapter with MPTS (Network Adapters and Protocol Services), or edit
    `CONFIG.SYS` and `\IBMCOM\PROTOCOL.INI` by hand; see
@@ -62,8 +66,8 @@ lines in `CONFIG.SYS` and `PROTOCOL.INI`, or you will have no network.
 
 **Status: untested on OS/2 and on hardware.**
 
-1. Copy `bin/R8169M32.OS2` to `\IBMCOM\MACS\` and the files of `bin/firmware/`
-   to `\IBMCOM\MACS\R8169\`.
+1. Copy `bin/R8169M32.OS2` and `bin/R8169M32.NIF` to `\IBMCOM\MACS\`, and the
+   files of `bin/firmware/` to `\IBMCOM\MACS\R8169\`.
 2. In `CONFIG.SYS`, **replace** any `R8169.OS2` line with
    `DEVICE=C:\IBMCOM\MACS\R8169M32.OS2`, after OS2TCPIP's `PROTMAN.OS2`.
 3. The `PROTOCOL.INI` section is the same, `[R8169_NIF]` with
