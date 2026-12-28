@@ -19,6 +19,20 @@ build.cmd
 
 or `wmake -f r8169.mak`.
 
+## The MAC32 driver
+
+Needs Open Watcom 2.0, [JWasm](https://github.com/Baron-von-Riedesel/JWasm) (the
+template does not assemble with `wasm`) and
+[JWlink](https://github.com/Baron-von-Riedesel/JWlink), both in the `PATH`.
+
+```
+cd src/mac32
+wmake
+```
+
+This makes `r8169m32.os2`; copy it to `bin/R8169M32.OS2`. `wmake JWLINK=wlink`
+also links, and gave an identical file here.
+
 ## Taking a newer r8169 from Linux
 
 Replace `r8169.h`, `r8169_phy_config.c` and `r8169_firmware.[ch]` in `src/rtl/`

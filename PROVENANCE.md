@@ -9,4 +9,6 @@ License of the driver: GPL-2.0-only.
 | `src/rtl/r8169_net.c`, `r8169_net.h`, `r8169_priv.h`, `compat/` | written for this port, following `r8169_main.c` |
 | `src/os2/startup16.asm`, `rt32.asm`, `kee.h`, `os2dd.h`, `pci.c`, `segments.inc`, `end16.asm` | adapted from psmedley/iwlwifi |
 | `src/os2/ndis16.asm`, `ndis.c`, `ndis.h`, `mem.c`, `strat.c`, `dbg.c`, `src/r8169.lnk` | adapted from, or following, psmedley/r8151 |
+| `src/mac32/mac32.h`, `mac32hdr.asm` | OS2TCPIP project, MAC32 draft 0.7, unmodified; 0BSD (`LICENSE.0BSD`), copyright Michael Greene |
+| `src/mac32/mac32.c`, `makefile`, `mac32cfg.inc`, `r8169m32.lnk` | written for this port from the specification, following its `vtnet` example (0BSD); GPL-2.0-only |
 | `bin/firmware/*.fw`, `LICENSE.r8169` | linux-firmware 20261224, `rtl_nic/`; redistributable under `LICENSE.r8169` |

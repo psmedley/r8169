@@ -1,5 +1,12 @@
 # R8169.OS2 - Realtek PCI/PCIe Ethernet for OS/2 and ArcaOS
 
+This branch, `mac32`, builds two drivers from the same chip code:
+
+| Driver | Interface | For |
+|--------|-----------|-----|
+| `bin/R8169.OS2` | NDIS 2.0.1 | IBM's and Arca Noae's TCP/IP stacks |
+| `bin/R8169M32.OS2` | MAC32 (32-bit) | the OS2TCPIP stack only; see [below](#the-32-bit-driver-r8169m32os2) |
+
 A port of the Linux `r8169` driver (from Linux 7.4) to OS/2, as an NDIS 2.0.1 MAC
 driver. It uses the same framework as
 [psmedley/r8151](https://github.com/psmedley/r8151): a mixed 16/32-bit LX
@@ -40,6 +47,40 @@ DEVICE=C:\IBMCOM\MACS\R8169.OS2 /V
 The chip firmware is optional to the driver, but some chips need it to link
 reliably or at full speed.
 
+## The 32-bit driver (R8169M32.OS2)
+
+A MAC for **MAC32**, the 32-bit driver interface of the
+[OS2TCPIP project](https://gitlab.com/ai_ported_projects/os2tcpip-project),
+written to its draft 0.7 (interface 1.2). The stack calls the driver with flat
+32-bit pointers; the only 16-bit code is the project's template. The interface
+is still a draft.
+
+**It does not run with IBM's or Arca Noae's stack.** It needs `PROTMAN.OS2` and
+`AFINETK.SYS` of OS2TCPIP 1.0.0.15 or later, and 1.0.0.18 or later to load the
+chip firmware. Before you go back to another stack, restore your old driver's
+lines in `CONFIG.SYS` and `PROTOCOL.INI`, or you will have no network.
+
+**Status: untested on OS/2 and on hardware.**
+
+1. Copy `bin/R8169M32.OS2` to `\IBMCOM\MACS\` and the files of `bin/firmware/`
+   to `\IBMCOM\MACS\R8169\`.
+2. In `CONFIG.SYS`, **replace** any `R8169.OS2` line with
+   `DEVICE=C:\IBMCOM\MACS\R8169M32.OS2`, after OS2TCPIP's `PROTMAN.OS2`.
+3. The `PROTOCOL.INI` section is the same, `[R8169_NIF]` with
+   `DriverName = R8169$`.
+4. Reboot.
+
+`PROTOCOL.INI` keywords: `NETADDRESS`, `SPEED`, `MSI = 0`, `IRQ`, and
+`FIRMWARE = 0` to load none. It takes no `DEVICE=` switches and does not
+register with the Resource Manager.
+
+Messages go to the stack's log: run `M32LOG`, and `echo x > R8169$` first to
+add the driver's state and counters. (`type` prints nothing for this driver.)
+
+Differences from the NDIS 2 driver: frames longer than 1514 bytes are dropped,
+so full-size VLAN-tagged frames do not pass; delays spin and do not sleep, so
+opening the adapter holds a CPU for a moment.
+
 ## Status and diagnostics
 
 ```
@@ -75,12 +116,19 @@ real firmware files. On the RTL8168ep/fp entries the DASH management handshake
 times out because the mock has no management processor. The test shows nothing
 about timing, DMA, interrupts or PHY behaviour.
 
+The MAC32 glue has its own test, with a mock stack beside the mock NIC:
+
+```
+WATCOM=/path/to/open-watcom tests/run_mac32.sh
+```
+
 ## Layout
 
 | Path                       | Contents                                        |
 |----------------------------|-------------------------------------------------|
 | `src/rtl/`                 | chip code from Linux, and the portable driver   |
-| `src/os2/`                 | OS/2 layer: init, NDIS, PCI/IRQ, memory, status |
+| `src/os2/`                 | NDIS 2 driver: init, NDIS, PCI/IRQ, memory      |
+| `src/mac32/`               | MAC32 driver: glue, and the stack's template    |
 | `tools/gen_hw.py`          | regenerates `src/rtl/r8169_hw.inc`              |
 | `tests/`                   | host test                                       |
 | `bin/`                     | built driver, NIF file and firmware             |

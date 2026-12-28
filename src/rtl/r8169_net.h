@@ -32,6 +32,7 @@ struct r8169_stats {
 #define R8169_RX_DIRECTED       0x01
 #define R8169_RX_BROADCAST      0x02
 #define R8169_RX_PROMISC        0x04
+#define R8169_RX_ALLMULTI       0x08
 
 /* -- provided by the OS layer ------------------------------------------------ */
 u32    osl_ms(void);
@@ -43,6 +44,7 @@ void   osl_or_events(volatile u32 *p, u32 v);
 
 /* -- provided by rtl/r8169_net.c --------------------------------------------- */
 int    r8169_match(u16 vendor, u16 device, u16 subvendor, u16 subdevice);
+int    r8169_id(u32 i, u16 *vendor, u16 *device);   /* PCI id i of the table */
 const char *r8169_identify(const struct pci_dev *pdev, void *mmio);  /* chip name or NULL */
 u32    r8169_xid(void);
 const char *r8169_fw_name(void);                  /* "rtl_nic/...fw" or NULL   */
@@ -64,6 +66,7 @@ int    r8169_service(void);               /* hook: 1 = call again soon          
 void   r8169_tick(void);                  /* link and TX watchdog                */
 u8    *r8169_tx_reserve(void);            /* with osl_tx_lock held; NULL = full  */
 void   r8169_tx_commit(u32 len);          /* with osl_tx_lock held; 0 = discard  */
+int    r8169_tx_room(void);               /* 1 = tx_reserve would succeed        */
 
 u32    r8169_link_speed(void);            /* Mbit/s, 0 = no link                 */
 int    r8169_full_duplex(void);

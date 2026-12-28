@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Link directives for R8169M32.OS2; the makefile adds name, map and objects
+# (mac32hdr first).
+format os2 lx physdevice
+option nodefaultlibs, quiet, modname=R8169M32, nofarcalls, mixed1632
+option description '@#psmedley:0.1.0#@Realtek RTL8169/8168/8125 family Ethernet, 32-bit (MAC32) R8169M32.OS2'
+import KEE_40 KEE.40
+import KEE_41 KEE.41
+import KernAllocSpinLock KEE.10
+import KernAcquireSpinLock KEE.12
+import KernReleaseSpinLock KEE.13
+import _KernSISData KEE.90
+import DOSOPEN DOSCALLS.70
+import DOSCLOSE DOSCALLS.59
+import DOSWRITE DOSCALLS.138
+import DOSDEVIOCTL DOSCALLS.53
+import DosFlatDS DOSCALLS.370
+# MAC32_FIRMWARE
+import DOSREAD DOSCALLS.137
+import DOSCHGFILEPTR DOSCALLS.58

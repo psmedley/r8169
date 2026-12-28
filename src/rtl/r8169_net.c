@@ -283,6 +283,15 @@ int r8169_match(u16 vendor, u16 device, u16 subvendor, u16 subdevice)
 	return 0;
 }
 
+int r8169_id(u32 i, u16 *vendor, u16 *device)
+{
+	if (i >= ARRAY_SIZE(g_ids))
+		return 0;
+	*vendor = g_ids[i].vendor;
+	*device = g_ids[i].device;
+	return 1;
+}
+
 const char *r8169_identify(const struct pci_dev *pdev, void *mmio)
 {
 	struct rtl8169_private *tp = &g_tp;
@@ -387,6 +396,10 @@ static void rtl_set_rx_mode(struct rtl8169_private *tp)
 	}
 	if (g_rx_filter & R8169_RX_BROADCAST)
 		rx_mode |= AcceptBroadcast;
+	if (g_rx_filter & R8169_RX_ALLMULTI) {
+		rx_mode |= AcceptMulticast;
+		mc_filter[0] = mc_filter[1] = 0xffffffff;
+	}
 
 	if (g_rx_filter & R8169_RX_PROMISC) {
 		rx_mode |= AcceptAllPhys | AcceptMyPhys | AcceptMulticast | AcceptBroadcast;
@@ -495,6 +508,11 @@ static void rtl8169_doorbell(struct rtl8169_private *tp)
 		RTL_W16(tp, TxPoll_8125, BIT(0));
 	else
 		RTL_W8(tp, TxPoll, NPQ);
+}
+
+int r8169_tx_room(void)
+{
+	return g_running && g_cur_tx - g_dirty_tx < R8169_NUM_TX - 1;
 }
 
 u8 *r8169_tx_reserve(void)

@@ -28,7 +28,9 @@ typedef unsigned char       bool;
 #ifndef NULL
 #define NULL  0
 #endif
+#ifndef offsetof
 #define offsetof(t, m)      ((size_t)&((t *)0)->m)
+#endif
 #endif
 
 #define __iomem

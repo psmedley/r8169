@@ -1,5 +1,7 @@
 # build outputs
 src/obj/
 src/R8169.OS2
+src/mac32/obj/
+src/mac32/*.os2
 *.map
 *.err
