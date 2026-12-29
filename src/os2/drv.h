@@ -46,9 +46,11 @@ void   phys_iounmap(void *va);
 ULONG  dd_ms(void);
 int    drv_adapter_up(void);              /* task time; 0 = running            */
 void   drv_update_statistics(void);
+int    drv_diag(struct r8169_diag *d);
+extern ULONG g_hook_runs;
 
 /* ---- os2/dbg.c ---- */
-USHORT dbg_read(ULONG phys, USHORT max_len);
+USHORT dbg_read(ULONG phys, USHORT max_len, USHORT first);
 const char *drv_chip_name(void);
 
 #endif

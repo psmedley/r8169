@@ -381,6 +381,17 @@ static void test_chip(const char *name, u32 xid, u16 device, const char *fwdir)
 
 	test_rings();
 	test_watchdog();
+	{
+		struct r8169_diag d;
+
+		r8169_get_diag(&d);
+		CHECK(d.phystatus == 0x12 && d.tx_queued == 0 && d.tx_owned == 0);
+		if (r8169_tx_reserve())
+			r8169_tx_commit(60);
+		r8169_get_diag(&d);
+		CHECK(d.tx_queued == 1 && d.tx_owned == 1);
+		CHECK((d.timeouts != 0) == (d.first_log[0] != 0));
+	}
 	note_log();
 	r8169_stop();
 	CHECK(!r8169_running());

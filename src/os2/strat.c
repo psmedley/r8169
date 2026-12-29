@@ -27,6 +27,7 @@ static UCHAR    *g_fw_buf;
 static ULONG     g_fw_len;
 static USHORT    g_rd_pending, g_opt_v, g_opt_q, g_opt_w, g_opt_nofw, g_opt_bad;
 static USHORT    g_in_hook;
+ULONG            g_hook_runs;
 static USHORT    g_up_lock, g_svc_lock;
 static ULONG     g_up_failed;
 static USHORT    g_txlock, g_txflags;
@@ -162,6 +163,7 @@ void __cdecl dd_hook_c(void)
    if (rt_lock_try(&g_svc_lock, (USHORT)(rt_cpu_id() + 1)))
       return;                                   /* the timer arms it again */
    g_in_hook = 1;
+   g_hook_runs++;
    now = dd_ms();
    if (now - g_tick_ms >= 500UL) {
       g_tick_ms = now;
@@ -174,6 +176,16 @@ void __cdecl dd_hook_c(void)
    ndis_hook_done();
    if (more)
       hook_arm();
+}
+
+/* Register snapshot, kept apart from the hook's own register accesses. */
+int drv_diag(struct r8169_diag *d)
+{
+   if (!r8169_running() || rt_lock_try(&g_svc_lock, (USHORT)(rt_cpu_id() + 1)))
+      return -1;
+   r8169_get_diag(d);
+   rt_lock_release(&g_svc_lock);
+   return 0;
 }
 
 void drv_update_statistics(void)
@@ -400,10 +412,8 @@ USHORT __cdecl rt_strategy32(FARPTR16 rp_fp16)
       USHORT n = 0;
 
       copy_from_sel16(&rw, sel, off, (USHORT)sizeof(RP_RW));
-      if (g_rd_pending) {
-         g_rd_pending = 0;
-         n = dbg_read(rw.Xfer, rw.Count);
-      }
+      n = dbg_read(rw.Xfer, rw.Count, g_rd_pending);
+      g_rd_pending = 0;
       copy_to_sel16(sel, (USHORT)(off + 18), &n, (USHORT)sizeof(n));
       rph.Status |= STDON;
       break;

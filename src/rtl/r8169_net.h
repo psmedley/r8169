@@ -28,6 +28,16 @@ struct r8169_stats {
 	u32 tx_frames, tx_full, tx_resets, sys_errors;
 };
 
+/* register snapshot for the status readout */
+struct r8169_diag {
+	u32 phystatus, chipcmd, intr_mask, intr_status;
+	u32 bmcr, bmsr, advertise, lpa, ctrl1000, stat1000;
+	u32 tx_queued, tx_owned;        /* not reclaimed / still with the chip */
+	u32 timeouts;                   /* register handshakes that timed out  */
+	const char *first_log;
+	u32 pci_id, pci_cmd, pci_pm, pci_lnksta, pci_devsta;
+};
+
 /* rx_filter bits */
 #define R8169_RX_DIRECTED       0x01
 #define R8169_RX_BROADCAST      0x02
@@ -69,5 +79,6 @@ u32    r8169_link_speed(void);            /* Mbit/s, 0 = no link                
 int    r8169_full_duplex(void);
 const struct r8169_stats *r8169_get_stats(void);
 const char *r8169_last_log(void);
+void   r8169_get_diag(struct r8169_diag *d);  /* not beside service/tick */
 
 #endif

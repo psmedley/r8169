@@ -33,9 +33,20 @@ static u32  g_mc_count;
 static u8   g_mac[ETH_ALEN], g_perm_mac[ETH_ALEN];
 static u8   g_vlan_frame[R8169_BUF_SIZE];
 static const char *g_log = "";
+static const char *g_first_log = "";
+static u32 g_timeouts;
 
 void osl_log(const char *s)
 {
+	const char *p;
+
+	for (p = s; p[0] && p[1] && p[2] && p[3] && p[4]; p++)
+		if (p[0] == '_' && p[1] == 'c' && p[2] == 'o' && p[3] == 'n' && p[4] == 'd') {
+			g_timeouts++;
+			if (!g_first_log[0])
+				g_first_log = s;
+			break;
+		}
 	g_log = s;
 }
 
@@ -300,6 +311,8 @@ const char *r8169_identify(const struct pci_dev *pdev, void *mmio)
 	tp->num_rx_rings = 1;
 	tp->irq_nvecs = 1;
 	tp->aspm_manageable = 0;
+	g_first_log = "";
+	g_timeouts = 0;
 
 	txconfig = RTL_R32(tp, TxConfig);
 	if (txconfig == ~0U) {
@@ -953,4 +966,48 @@ void r8169_tick(void)
 const struct r8169_stats *r8169_get_stats(void)
 {
 	return &g_stats;
+}
+
+void r8169_get_diag(struct r8169_diag *d)
+{
+	struct rtl8169_private *tp = &g_tp;
+	u32 i, cur, dirty;
+
+	d->pci_id = osl_pci_read(0x00, 4);
+	d->pci_cmd = osl_pci_read(0x04, 2);
+	d->pci_pm = d->pci_lnksta = d->pci_devsta = 0;
+	if (osl_pci_read(0x06, 2) & 0x10) {
+		u32 cap = osl_pci_read(0x34, 1) & 0xfc;
+
+		for (i = 0; cap && i < 48; i++) {
+			if (osl_pci_read(cap, 1) == 0x01)
+				d->pci_pm = osl_pci_read(cap + 4, 2);
+			cap = osl_pci_read(cap + 1, 1) & 0xfc;
+		}
+	}
+	if (tp->pci_dev->pcie_cap) {
+		d->pci_devsta = osl_pci_read(tp->pci_dev->pcie_cap + 0x0a, 2);
+		d->pci_lnksta = osl_pci_read(tp->pci_dev->pcie_cap + 0x12, 2);
+	}
+	d->timeouts = g_timeouts;
+	d->first_log = g_first_log;
+	dirty = g_dirty_tx;
+	cur = g_cur_tx;
+	d->tx_queued = cur - dirty;
+	d->tx_owned = 0;
+	for (i = dirty; i != cur; i++)
+		if (tx_desc(i % R8169_NUM_TX)->opts1 & (u32)DescOwn)
+			d->tx_owned++;
+	d->phystatus = RTL_R8(tp, PHYstatus);
+	d->chipcmd = RTL_R8(tp, ChipCmd);
+	d->intr_mask = rtl_is_8125(tp) ? RTL_R32(tp, IntrMask_8125) : RTL_R16(tp, IntrMask);
+	d->intr_status = rtl_get_events(tp);
+	rtl_writephy(tp, 0x1f, 0);
+	d->bmcr = rtl_readphy(tp, MII_BMCR) & 0xffff;
+	(void)rtl_readphy(tp, MII_BMSR);                 /* link bit is latched */
+	d->bmsr = rtl_readphy(tp, MII_BMSR) & 0xffff;
+	d->advertise = rtl_readphy(tp, MII_ADVERTISE) & 0xffff;
+	d->lpa = rtl_readphy(tp, MII_LPA) & 0xffff;
+	d->ctrl1000 = rtl_readphy(tp, MII_CTRL1000) & 0xffff;
+	d->stat1000 = rtl_readphy(tp, 0x0a) & 0xffff;
 }
