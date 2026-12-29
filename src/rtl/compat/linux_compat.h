@@ -22,7 +22,7 @@ typedef u32                 dma_addr_t;
 #include <stdbool.h>
 #else
 typedef unsigned int        size_t;
-typedef unsigned char       bool;
+#define bool  _Bool
 #define true  1
 #define false 0
 #ifndef NULL
@@ -30,6 +30,7 @@ typedef unsigned char       bool;
 #endif
 #define offsetof(t, m)      ((size_t)&((t *)0)->m)
 #endif
+typedef char r8169_chk_bool_[((bool)0x80000000U == 1 && (bool)2 == 1) ? 1 : -1];
 
 #define __iomem
 #define __packed                    /* the build uses -zp1 */
