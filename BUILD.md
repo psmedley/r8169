@@ -14,16 +14,15 @@ The result is `src/R8169.OS2`.
 
 ```
 cd src
-build.cmd
+wmake -f r8169.mak
 ```
-
-or `wmake -f r8169.mak`.
 
 ## The MAC32 driver
 
 Needs Open Watcom 2.0, [JWasm](https://github.com/Baron-von-Riedesel/JWasm) (the
 template does not assemble with `wasm`) and
-[JWlink](https://github.com/Baron-von-Riedesel/JWlink), both in the `PATH`.
+[JWlink](https://github.com/Baron-von-Riedesel/JWlink) (or Open Watcom's
+`wlink`), in the `PATH`.
 
 ```
 cd src/mac32
@@ -32,6 +31,9 @@ wmake
 
 This makes `r8169m32.os2`; copy it to `bin/R8169M32.OS2`. `wmake JWLINK=wlink`
 also links, and gave an identical file here.
+
+On OS/2 / ArcaOS, `src\build.cmd` builds `src\R8169M32.OS2` directly using
+`jwasm`, `wcc386`, and `wlink` (or `%JWLINK%` if set).
 
 ## Taking a newer r8169 from Linux
 
