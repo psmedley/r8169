@@ -245,6 +245,15 @@ static void test_chip(const char *name, u32 xid, u16 device, const char *fwdir)
 	failed[0] = 0;
 	osl_log("");
 	reset_world(xid, device);
+	{
+		const char *probed = NULL;
+		int prc = r8169_probe_fw(device, regs, 0x1000, &probed);
+
+		if (prc == -2)
+			prc = r8169_probe_fw(device, regs, 0x7000, &probed);
+		CHECK(prc == 0);
+		CHECK(probed == r8169_fw_name());
+	}
 	load_fw_file(fwdir, r8169_fw_name());
 	if (fw_len)
 		r8169_set_fw(fw_data, fw_len);
@@ -323,6 +332,14 @@ int main(int argc, char **argv)
 	test_chip("RTL8106eus", 0x509, 0x8136, fwdir);
 	test_chip("RTL8107e", 0x541, 0x8136, fwdir);
 	test_bad_firmware(fwdir);
+	{
+		const char *probed = "sentinel";
+
+		mock_xid_reg = ~0U;
+		CHECK(r8169_probe_fw(0x8168, regs, 0x1000, &probed) == -1 && probed == NULL);
+		mock_xid_reg = 0x7c8U << 20;
+		CHECK(r8169_probe_fw(0x8125, regs, 0x1000, &probed) == -2);
+	}
 	printf("%d chips, %d failures\n", n + 3, failures);
 	return failures != 0;
 }

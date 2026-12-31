@@ -292,6 +292,38 @@ int r8169_id(u32 i, u16 *vendor, u16 *device)
 	return 1;
 }
 
+/*
+ * Read-only identification from mapped registers: sets *fw_name ("rtl_nic/..."
+ * or NULL when the chip needs none) and returns 0 on success, -2 when an
+ * extended XID needs mmio_len >= TX_CONFIG_V2 + 4, or -1 if unreadable/unknown.
+ */
+int r8169_probe_fw(u16 device, const void *mmio, u32 mmio_len, const char **fw_name)
+{
+	const struct rtl_chip_info *chip;
+	u32 txconfig, xid;
+
+	*fw_name = NULL;
+	if (!mmio || mmio_len < TxConfig + 4)
+		return -1;
+	txconfig = readl((const u8 *)mmio + TxConfig);
+	if (txconfig == ~0U)
+		return -1;
+	xid = (txconfig >> 20) & 0xfcf;
+	chip = rtl8169_get_chip_version(xid, device != 0x8136);
+	if (chip->mac_version == RTL_GIGA_MAC_VER_EXTENDED) {
+		if (mmio_len < TX_CONFIG_V2 + 4)
+			return -2;
+		xid = readl((const u8 *)mmio + TX_CONFIG_V2);
+		if (xid == ~0U)
+			return -1;
+		chip = rtl8169_get_extended_chip_version(xid);
+	}
+	if (chip->mac_version == RTL_GIGA_MAC_NONE)
+		return -1;
+	*fw_name = chip->fw_name;
+	return 0;
+}
+
 const char *r8169_identify(const struct pci_dev *pdev, void *mmio)
 {
 	struct rtl8169_private *tp = &g_tp;

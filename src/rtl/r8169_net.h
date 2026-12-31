@@ -45,6 +45,8 @@ void   osl_or_events(volatile u32 *p, u32 v);
 /* -- provided by rtl/r8169_net.c --------------------------------------------- */
 int    r8169_match(u16 vendor, u16 device, u16 subvendor, u16 subdevice);
 int    r8169_id(u32 i, u16 *vendor, u16 *device);   /* PCI id i of the table */
+int    r8169_probe_fw(u16 device, const void *mmio, u32 mmio_len,
+		      const char **fw_name);        /* read-only: 0=ok, -2=need 0x7000 */
 const char *r8169_identify(const struct pci_dev *pdev, void *mmio);  /* chip name or NULL */
 u32    r8169_xid(void);
 const char *r8169_fw_name(void);                  /* "rtl_nic/...fw" or NULL   */

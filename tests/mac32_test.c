@@ -307,6 +307,17 @@ static int files_held(void)
 	return n;
 }
 
+static void reset_files(void)
+{
+	int i;
+
+	for (i = 0; i < nfiles; i++) {
+		free(files[i].data);
+		files[i].data = NULL;
+	}
+	nfiles = 0;
+}
+
 /* ---- the machine ----------------------------------------------------------- */
 static void put_cfg(unsigned reg, uint32_t v) { memcpy(cfg + reg, &v, 4); }
 
@@ -413,8 +424,21 @@ int main(int argc, char **argv)
 	g_rings = NULL;
 	g_mmio = NULL;
 
+	/* BAR decoding disabled at INIT: falls back to PCI-ID candidate list */
 	machine();
-	CHECK(load_files() == 14);
+	put_cfg(0x04, 0x00100005UL);
+	CHECK(load_files() == 14 && mapped == 0);
+	reset_files();
+
+	/* chip that needs no firmware (RTL8168c): loads nothing */
+	machine();
+	mock_xid_reg = 0x3c0UL << 20;
+	CHECK(load_files() == 0 && mapped == 0);
+
+	/* draft 0.8: reads TxConfig via mmio_map and loads only rtl8168h-2 */
+	machine();
+	CHECK(load_files() == 1 && mapped == 0);
+	CHECK(!strcmp(files[0].name, "R8169\\rtl8168h-2.fw"));
 	CHECK(mac32_init(M, "") == 0);
 	CHECK(files_held() == 1);               /* only rtl8168h-2 is kept */
 	CHECK(M->max_frame == 1514 && M->media == MAC32_MEDIA_ETHER);

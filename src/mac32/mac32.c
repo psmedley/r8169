@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * mac32.c - R8169M32.OS2: the Realtek driver as a MAC32 MAC, the 32-bit
- * network driver interface of the OS2TCPIP stack (mac32.h, draft 0.7).
+ * network driver interface of the OS2TCPIP stack (mac32.h, draft 0.8).
  *
  * The chip code (../rtl/) is the same as in the NDIS 2 build.  The only
  * 16-bit code is the unchanged template mac32hdr.asm.
@@ -178,7 +178,8 @@ int osl_rx(const u8 *frame, u32 len)
    m->stats.rx_frames++;
    m->stats.rx_bytes += len;
    if (frame[0] & 1) {
-      if (frame[0] == 0xFF && frame[1] == 0xFF && frame[2] == 0xFF)
+      if (frame[0] == 0xFF && frame[1] == 0xFF && frame[2] == 0xFF &&
+          frame[3] == 0xFF && frame[4] == 0xFF && frame[5] == 0xFF)
          m->stats.rx_bcast++;
       else
          m->stats.rx_mcast++;
@@ -362,7 +363,8 @@ static int MAC32_CALL op_transmit(struct mac32 *m, const void *frame, unsigned l
       m->stats.tx_frames++;
       m->stats.tx_bytes += len;
       if (s[0] & 1) {
-         if (s[0] == 0xFF && s[1] == 0xFF && s[2] == 0xFF)
+         if (s[0] == 0xFF && s[1] == 0xFF && s[2] == 0xFF &&
+             s[3] == 0xFF && s[4] == 0xFF && s[5] == 0xFF)
             m->stats.tx_bcast++;
          else
             m->stats.tx_mcast++;
@@ -409,8 +411,10 @@ static void MAC32_CALL op_poll(struct mac32 *m)
 
 /* ---- firmware files -------------------------------------------------------- */
 /*
- * fw_name() runs at INIT and must not touch the card, so the chip revision is
- * not known yet: name every file the PCI device can need (16 at most).
+ * Draft 0.8 allows fw_name() to map the memory BAR and read identification
+ * registers (no writes) to name the exact firmware file.  If the BAR is not
+ * yet decoded at INIT (or reads all-ones), fall back to naming every candidate
+ * for the PCI device ID (16 at most) and freeing the unused ones in mac32_init.
  */
 static const char *const fw_giga[] = {
    "rtl8168d-1", "rtl8168d-2", "rtl8168e-1", "rtl8168e-2", "rtl8168e-3",
@@ -425,6 +429,54 @@ static const char *const fw_multi[] = {          /* 2.5G, 5G, 10G */
    "rtl8125d-2", "rtl8125k-1", "rtl9151a-1", "rtl8126a-2", "rtl8126a-3",
    "rtl8127a-1", NULL
 };
+static int g_fw_exact;
+
+/* First memory BAR below 4 GB (read-only PCI config reads); 0 if none. */
+static uint32_t find_mmio_bar(void)
+{
+   uint32_t bar;
+   unsigned i;
+
+   for (i = 0; i < 6; i++) {
+      bar = osl_pci_read(0x10 + i * 4, 4);
+      if (bar && !(bar & 1)) {
+         if ((bar & 6) == 4 && (i == 5 || osl_pci_read(0x14 + i * 4, 4) != 0))
+            return 0;                           /* above 4 GB */
+         return bar & 0xFFFFFFF0UL;
+      }
+      if (!(bar & 1) && (bar & 6) == 4)
+         i++;
+   }
+   return 0;
+}
+
+static int probe_fw_in_init(struct mac32 *m, const char **out)
+{
+   uint32_t cmd, bar;
+   void *p;
+   int rc;
+
+   *out = NULL;
+   cmd = osl_pci_read(0x04, 2);
+   if (cmd == 0xFFFFFFFFU || !(cmd & 2))        /* memory decoding off */
+      return -1;
+   bar = find_mmio_bar();
+   if (!bar)
+      return -1;
+   p = m->svc->mmio_map(m, bar, 0x1000);
+   if (!p)
+      return -1;
+   rc = r8169_probe_fw(g_pci.device, p, 0x1000, out);
+   m->svc->mmio_unmap(m, p, 0x1000);
+   if (rc == -2) {                              /* extended XID at 0x60b0 */
+      p = m->svc->mmio_map(m, bar, 0x7000);
+      if (!p)
+         return -1;
+      rc = r8169_probe_fw(g_pci.device, p, 0x7000, out);
+      m->svc->mmio_unmap(m, p, 0x7000);
+   }
+   return rc == 0 ? 0 : -1;
+}
 
 /* The first adapter of the ID table; fills g_loc and g_pci.  0 = found. */
 static int find_card(struct mac32 *m)
@@ -507,12 +559,30 @@ static int keyword(struct mac32 *m, const char *key, uint32_t *val)
 static int MAC32_CALL fw_name(struct mac32 *m, unsigned i, char *name, unsigned len)
 {
    static const char *const *list;
+   static const char *exact;
    uint32_t v;
 
    if (i == 0) {
       list = NULL;
-      if (!(keyword(m, "FIRMWARE", &v) && !v) && find_card(m) == 0)
-         list = fw_list(g_pci.device);
+      exact = NULL;
+      g_fw_exact = 0;
+      if (!(keyword(m, "FIRMWARE", &v) && !v) && find_card(m) == 0) {
+         if (probe_fw_in_init(m, &exact) == 0)
+            g_fw_exact = 1;
+         else
+            list = fw_list(g_pci.device);
+      }
+   }
+   if (g_fw_exact) {
+      const char *base, *p;
+
+      if (i > 0 || !exact)
+         return -1;
+      for (base = p = exact; *p; p++)           /* "rtl_nic/x.fw" */
+         if (*p == '/')
+            base = p + 1;
+      fw_path(name, len, base, "");
+      return 0;
    }
    if (!list || !list[i])
       return -1;
@@ -520,7 +590,7 @@ static int MAC32_CALL fw_name(struct mac32 *m, unsigned i, char *name, unsigned 
    return 0;
 }
 
-/* Hands the chip's file to rtl/ and gives the others back to PROTMAN. */
+/* Hands the chip's file to rtl/ and gives any unused candidates back. */
 static void take_firmware(struct mac32 *m)
 {
    const char *const *list = fw_list(g_pci.device);
@@ -547,12 +617,14 @@ static void take_firmware(struct mac32 *m)
       else
          m->svc->log(m, "R8169: warning - firmware %s not loaded", used);
    }
-   for (i = 0; list && list[i]; i++) {
-      fw_path(name, sizeof(name), list[i], ".fw");
-      for (k = 0; name[k] && name[k] == used[k]; k++)
-         ;
-      if (name[k] != used[k])
-         m->svc->file_free(m, name);
+   if (!g_fw_exact) {
+      for (i = 0; list && list[i]; i++) {
+         fw_path(name, sizeof(name), list[i], ".fw");
+         for (k = 0; name[k] && name[k] == used[k]; k++)
+            ;
+         if (name[k] != used[k])
+            m->svc->file_free(m, name);
+      }
    }
 }
 

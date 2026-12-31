@@ -55,7 +55,7 @@ reliably or at full speed.
 
 A MAC for **MAC32**, the 32-bit driver interface of the
 [OS2TCPIP project](https://gitlab.com/ai_ported_projects/os2tcpip-project),
-written to its draft 0.7 (interface 1.2). The stack calls the driver with flat
+written to its draft 0.8 (interface 1.2). The stack calls the driver with flat
 32-bit pointers; the only 16-bit code is the project's template. The interface
 is still a draft.
 
