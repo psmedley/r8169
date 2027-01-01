@@ -23,7 +23,8 @@ The chip table is the one from the Linux driver: RTL8169/8110, RTL8101/8102/
 8105/8106/8401/8402, RTL8168/8111 (b to h, M, ep, fp/8117), RTL8411, RTL8125
 (A, B, BP, CP, D, K), RTL8126A, RTL8127A and RTL9151A.
 
-One adapter is supported: the first one found on the PCI bus.
+The NDIS 2 driver supports one adapter, the first one found on the PCI bus.
+For the MAC32 driver, see below for a second one.
 
 ## Installation
 
@@ -55,7 +56,7 @@ reliably or at full speed.
 
 A MAC for **MAC32**, the 32-bit driver interface of the
 [OS2TCPIP project](https://gitlab.com/ai_ported_projects/os2tcpip-project),
-written to its draft 0.8 (interface 1.2). The stack calls the driver with flat
+written to its draft 0.9 (interface 1.2). The stack calls the driver with flat
 32-bit pointers; the only 16-bit code is the project's template. The interface
 is still a draft.
 
@@ -78,6 +79,11 @@ lines in `CONFIG.SYS` and `PROTOCOL.INI`, or you will have no network.
 `FIRMWARE = 0` to load none. It takes no `DEVICE=` switches and does not
 register with the Resource Manager.
 
+For a second adapter, add the same `DEVICE=` line again. It loads as
+`R81692$` and needs its own `PROTOCOL.INI` section with that `DriverName`.
+This needs an OS2TCPIP `PROTMAN.OS2` newer than 1.0.0.19. The keyword
+`INSTANCE = 1` to `9` picks a particular adapter.
+
 Messages go to the stack's log: run `M32LOG`, and `echo x > R8169$` first to
 add the driver's state and counters. (`type` prints nothing for this driver.)
 
@@ -99,7 +105,7 @@ If the adapter does not work, try `MSI = 0` in the `[R8169_NIF]` section first.
 
 ## Limitations
 
-- One adapter.
+- One adapter with the NDIS 2 driver.
 - No checksum offload, TSO, RSS, jumbo frames, wake-on-LAN or LED control.
 - Energy Efficient Ethernet is not advertised.
 - PCIe ASPM is disabled.

@@ -139,20 +139,23 @@ static void MAC32_CALL s_log(struct mac32 *m, const char *fmt, ...)
 
 static void MAC32_CALL s_unregister(struct mac32 *m) { (void)m; }
 
+static uint32_t last_loc;
+
 static int MAC32_CALL s_pci_find(struct mac32 *m, unsigned v, unsigned d, unsigned index,
 				 uint32_t *loc)
 {
 	(void)m;
-	if (!have_card || v != 0x10ec || d != 0x8168 || index)
+	if (v != 0x10ec || d != 0x8168 || index >= (unsigned)have_card)
 		return -1;
-	*loc = 0x0300;
+	*loc = 0x0300 + index * 0x100;
 	return 0;
 }
 
 static int MAC32_CALL s_pci_read(struct mac32 *m, uint32_t loc, unsigned reg, unsigned size,
 				 uint32_t *val)
 {
-	(void)m; (void)loc;
+	(void)m;
+	last_loc = loc;
 	*val = 0;
 	memcpy(val, cfg + reg, size);
 	return 0;
@@ -412,6 +415,21 @@ int main(int argc, char **argv)
 	CHECK(load_files() == 0);
 	CHECK(mac32_init(M, "") != 0);
 	CHECK(dma_live == 0 && mapped == 0);
+	have_card = 1;
+
+	/* a second DEVICE= line takes the second card, or none */
+	machine();
+	memcpy(M->name, "R81692$", 8);
+	CHECK(load_files() == 0);               /* one card only: nothing to do */
+	CHECK(mac32_init(M, "") != 0);
+	CHECK(dma_live == 0 && mapped == 0);
+	have_card = 2;
+	last_loc = 0;
+	CHECK(load_files() == 1 && last_loc == 0x0400);
+	reset_files();
+	memcpy(M->name, "R8169$", 7);
+	CHECK(load_files() == 1 && last_loc == 0x0300);
+	reset_files();
 	have_card = 1;
 
 	/* out of memory half way: everything is given back */

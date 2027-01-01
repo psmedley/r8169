@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * mac32.c - R8169M32.OS2: the Realtek driver as a MAC32 MAC, the 32-bit
- * network driver interface of the OS2TCPIP stack (mac32.h, draft 0.8).
+ * network driver interface of the OS2TCPIP stack (mac32.h, draft 0.9).
  *
  * The chip code (../rtl/) is the same as in the NDIS 2 build.  The only
  * 16-bit code is the unchanged template mac32hdr.asm.
@@ -16,6 +16,10 @@
  *   - the stack's rx_deliver, tx_ready and link are called with neither held,
  *     because the stack may call transmit or set_rx_mode from inside them.
  *
+ * More than one card: one DEVICE= line each.  The loads after the first are
+ * named R81692$ to R81699$ by PROTMAN and take the card of that number; the
+ * INSTANCE keyword overrides it.  Each load has its own data.
+ *
  * Nothing here blocks: delays spin, so the kernel's driver lock is not let go
  * in the middle of a chip sequence.
  */
@@ -24,7 +28,7 @@
 #include "mac32.h"
 #include "r8169_net.h"
 
-#define DRV_VERSION   "0.1.0"
+#define DRV_VERSION   "0.1.1"
 #define FW_DIR        "R8169\\"
 #define RING_BYTES    8192UL
 #define MCMAX         32
@@ -478,11 +482,24 @@ static int probe_fw_in_init(struct mac32 *m, const char **out)
    return rc == 0 ? 0 : -1;
 }
 
-/* The first adapter of the ID table; fills g_loc and g_pci.  0 = found. */
+static int keyword(struct mac32 *m, const char *key, uint32_t *val);
+
+/* Which card this load drives: the digit of its name (R81692$), or INSTANCE. */
+static unsigned instance(struct mac32 *m)
+{
+   unsigned n = m->name[5] >= '2' && m->name[5] <= '9' ? m->name[5] - '0' : 1;
+   uint32_t v;
+
+   if (keyword(m, "INSTANCE", &v) && v >= 1 && v <= 9)
+      n = v;
+   return n;
+}
+
+/* Adapter number instance() of the ID table; fills g_loc and g_pci.  0 = found. */
 static int find_card(struct mac32 *m)
 {
    uint32_t loc, sub;
-   unsigned i, k;
+   unsigned i, k, want = instance(m), seen = 0;
    u16 vendor, device;
 
    for (i = 0; r8169_id(i, &vendor, &device); i++)
@@ -491,7 +508,8 @@ static int find_card(struct mac32 *m)
             break;
          g_loc = loc;
          sub = osl_pci_read(0x2C, 4);
-         if (!r8169_match(vendor, device, (u16)sub, (u16)(sub >> 16)))
+         if (!r8169_match(vendor, device, (u16)sub, (u16)(sub >> 16)) ||
+             ++seen != want)
             continue;
          g_pci.devfn            = loc & 0xFF;
          g_pci.cfg_size         = 256;
@@ -781,7 +799,7 @@ int MAC32_CALL mac32_init(struct mac32 *m, const char *args)
    hasna = netaddress(m, na);
 
    if (find_card(m)) {
-      m->svc->log(m, "R8169: no supported Realtek adapter found");
+      m->svc->log(m, "R8169: no supported Realtek adapter %u found", instance(m));
       return 1;
    }
    if (card_map(m)) {
